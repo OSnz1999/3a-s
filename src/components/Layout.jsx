@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { MobileNav } from './MobileNav';
 
 export function Layout({ children }) {
   const location = useLocation();
@@ -21,8 +22,9 @@ export function Layout({ children }) {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <nav className="bg-white shadow-sm border-b">
+    <div className="min-h-screen bg-gray-50 pb-20 md:pb-0">
+      {/* Desktop Navigation - hidden on mobile */}
+      <nav className="hidden md:block bg-white shadow-sm border-b">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-16">
             <div className="flex space-x-8">
@@ -54,7 +56,11 @@ export function Layout({ children }) {
           </div>
         </div>
       </nav>
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+      {/* Mobile Navigation - bottom tab bar */}
+      <MobileNav />
+
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-8">
         {children}
       </main>
     </div>

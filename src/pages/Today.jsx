@@ -194,10 +194,10 @@ export function Today() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Today's Actions</h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Today's Actions</h1>
+          <p className="text-xs sm:text-sm text-gray-500 mt-1">
             {new Date().toLocaleDateString('en-US', {
               weekday: 'long',
               year: 'numeric',
@@ -209,14 +209,14 @@ export function Today() {
         <ScoreBadge score={currentScore} />
       </div>
 
-      <div className="bg-white rounded-lg shadow-sm border p-6 space-y-4">
+      <div className="bg-white rounded-lg shadow-sm border p-4 sm:p-6 space-y-4">
         {actions.map((action, index) => (
-          <div key={action.id} className="flex items-center gap-4">
+          <div key={action.id} className="flex items-center gap-3 sm:gap-4">
             <input
               type="checkbox"
               checked={action.completed}
               onChange={(e) => toggleActionCompleted(action.id, e.target.checked)}
-              className="w-6 h-6 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+              className="w-6 h-6 flex-shrink-0 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
               title={isCheckedIn ? "You can still toggle completion after check-in" : "Mark as completed"}
             />
             <input
@@ -225,7 +225,7 @@ export function Today() {
               onChange={(e) => updateActionTitle(action.id, e.target.value)}
               placeholder={`Action ${index + 1}`}
               disabled={isCheckedIn}
-              className="flex-1 px-4 py-3 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-50 disabled:cursor-not-allowed"
+              className="flex-1 px-3 sm:px-4 py-3 sm:py-3 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-50 disabled:cursor-not-allowed text-base"
             />
           </div>
         ))}
@@ -247,10 +247,10 @@ export function Today() {
         {!isCheckedIn && (
           <button
             onClick={handleCheckIn}
-            disabled={checkingIn}
-            className="bg-indigo-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            disabled={checkingIn || isCheckedIn}
+            className="w-full bg-indigo-600 text-white py-4 sm:py-3 text-base sm:text-sm rounded-lg font-semibold hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
-            {checkingIn ? 'Checking In...' : 'Check In'}
+            {checkingIn ? 'Checking in...' : isCheckedIn ? 'Checked In ✓' : 'Check In'}
           </button>
         )}
         {isCheckedIn && (
