@@ -47,12 +47,13 @@ export function Profile() {
     if (!searchHandle.trim()) return;
 
     try {
+      // Search by both display_name and email
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, display_name, photo_url')
-        .ilike('display_name', `%${searchHandle}%`)
+        .select('id, display_name, email, photo_url')
+        .or(`display_name.ilike.%${searchHandle}%,email.ilike.%${searchHandle}%`)
         .neq('id', user.id)
-        .limit(5);
+        .limit(10);
 
       if (error) throw error;
       setSearchResults(data || []);
@@ -284,13 +285,16 @@ export function Profile() {
       <div className="bg-white rounded-lg shadow-sm border p-6">
         <h2 className="text-xl font-semibold mb-4">Add Friends</h2>
         <div className="flex gap-2 mb-4">
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Search by Name or Email
+          </label>
           <input
             type="text"
             value={searchHandle}
             onChange={(e) => setSearchHandle(e.target.value)}
             onKeyPress={(e) => e.key === 'Enter' && searchUsers()}
-            placeholder="Search by name..."
-            className="flex-1 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+            placeholder="Enter friend's name or email"
+            className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
           />
           <button
             onClick={searchUsers}
@@ -320,7 +324,12 @@ export function Profile() {
                       </span>
                     </div>
                   )}
-                  <span className="font-medium">{result.display_name}</span>
+                  <div>
+                    <div className="font-medium">{result.display_name}</div>
+                    {result.email && (
+                      <div className="text-sm text-gray-500">{result.email}</div>
+                    )}
+                  </div>
                 </div>
                 <button
                   onClick={() => sendFriendRequest(result.id)}
