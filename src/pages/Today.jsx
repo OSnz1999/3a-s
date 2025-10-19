@@ -1,9 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
 import { getLocalDate, calculateScore } from '../utils/dateUtils';
 import { ScoreBadge } from '../components/ScoreBadge';
 import { CompletionDots } from '../components/CompletionDots';
+import { CelebrationAnimation } from '../components/CelebrationAnimation';
+import { NotificationPermissionBanner } from '../components/NotificationPermissionBanner';
+import {
+  scheduleDailyReminder,
+  getNotificationPermission,
+  getNotificationPreference,
+  shouldSendReminder,
+} from '../utils/notifications';
 
 export function Today() {
   const { user, profile } = useAuth();
@@ -11,12 +19,57 @@ export function Today() {
   const [actions, setActions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [checkingIn, setCheckingIn] = useState(false);
+  const [showCelebration, setShowCelebration] = useState(false);
+  const previousCompletedCount = useRef(0);
+  const notificationTimerRef = useRef(null);
 
   useEffect(() => {
     if (user && profile) {
       fetchOrCreateDay();
     }
   }, [user, profile]);
+
+  // Schedule daily notifications
+  useEffect(() => {
+    if (!user || !profile) return;
+
+    const permission = getNotificationPermission();
+    const preference = getNotificationPreference();
+
+    if (permission === 'granted' && preference) {
+      // Schedule daily 10 AM reminder
+      notificationTimerRef.current = scheduleDailyReminder(
+        profile.tz,
+        async () => {
+          // Check if user needs reminder
+          const needsReminder = await shouldSendReminder(supabase, user.id);
+          console.log('Reminder check:', needsReminder);
+        }
+      );
+    }
+
+    return () => {
+      if (notificationTimerRef.current) {
+        clearTimeout(notificationTimerRef.current);
+      }
+    };
+  }, [user, profile]);
+
+  // Detect completion and show celebration
+  useEffect(() => {
+    const completedCount = actions.filter((a) => a.completed).length;
+
+    // Show celebration when user completes all 3 (transitioning from 2 to 3)
+    if (
+      completedCount === 3 &&
+      previousCompletedCount.current === 2 &&
+      actions.length === 3
+    ) {
+      setShowCelebration(true);
+    }
+
+    previousCompletedCount.current = completedCount;
+  }, [actions]);
 
   const fetchOrCreateDay = async () => {
     try {
@@ -193,8 +246,15 @@ export function Today() {
   const isCheckedIn = day?.state === 'checked_in';
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <>
+      {showCelebration && (
+        <CelebrationAnimation onClose={() => setShowCelebration(false)} />
+      )}
+      
+      <NotificationPermissionBanner />
+
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Today's Actions</h1>
           <p className="text-xs sm:text-sm text-gray-500 mt-1">
@@ -271,5 +331,6 @@ export function Today() {
         )}
       </div>
     </div>
+    </>
   );
 }

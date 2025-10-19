@@ -1,23 +1,33 @@
-import { useEffect, useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
+import {
+  getNotificationPermission,
+  requestNotificationPermission,
+  setNotificationPreference,
+  getNotificationPreference,
+} from '../utils/notifications';
 import { Analytics } from '../components/Analytics';
 
 export function Profile() {
   const { user, profile, updateProfile } = useAuth();
   const [displayName, setDisplayName] = useState('');
-  const [timezone, setTimezone] = useState('');
+  const [saving, setSaving] = useState(false);
   const [searchHandle, setSearchHandle] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [friendRequests, setFriendRequests] = useState([]);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [friends, setFriends] = useState([]);
-  const [saving, setSaving] = useState(false);
+  const [timezone, setTimezone] = useState('');
 
   useEffect(() => {
     if (profile) {
       setDisplayName(profile.display_name || '');
       setTimezone(profile.tz || Intl.DateTimeFormat().resolvedOptions().timeZone);
     }
+    
+    // Load notification preference
+    setNotificationsEnabled(getNotificationPreference());
   }, [profile]);
 
   useEffect(() => {
@@ -36,10 +46,27 @@ export function Profile() {
       });
       alert('Profile updated successfully!');
     } catch (error) {
-      console.error('Error updating profile:', error);
+      console.error('Error updating profile.');
       alert('Failed to update profile.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleNotificationToggle = async (enabled) => {
+    if (enabled) {
+      // Request permission
+      const granted = await requestNotificationPermission();
+      if (granted) {
+        setNotificationPreference(true);
+        setNotificationsEnabled(true);
+      } else {
+        setNotificationsEnabled(false);
+        alert('Please enable notifications in your browser settings to use this feature.');
+      }
+    } else {
+      setNotificationPreference(false);
+      setNotificationsEnabled(false);
     }
   };
 
@@ -204,7 +231,28 @@ export function Profile() {
 
       {/* Profile Settings */}
       <div className="bg-white rounded-lg shadow-sm border p-6">
-        <h2 className="text-xl font-semibold mb-4">Settings</h2>
+        <h2 className="text-xl font-semibold mb-4">Profile Settings</h2>
+        
+        {/* Notifications Toggle */}
+        <div className="mb-6 pb-6 border-b">
+          <label className="flex items-center justify-between cursor-pointer">
+            <div>
+              <div className="font-medium text-gray-900">Daily Reminders</div>
+              <div className="text-sm text-gray-500">
+                Get notified at 10 AM if you haven't set your 3 A's
+              </div>
+            </div>
+            <div className="relative">
+              <input
+                type="checkbox"
+                checked={notificationsEnabled}
+                onChange={(e) => handleNotificationToggle(e.target.checked)}
+                className="sr-only peer"
+              />
+              <div className="w-14 h-8 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 rounded-full peer peer-checked:after:translate-x-6 peer-checked:after:border-white after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-indigo-600"></div>
+            </div>
+          </label>
+        </div>
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
